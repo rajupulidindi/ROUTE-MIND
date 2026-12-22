@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import {
-  Truck, Play, KeyRound, XCircle, AlertTriangle, Coffee, Flag, Navigation,
+  Truck, Play, XCircle, AlertTriangle, Coffee, Flag, Navigation,
   ClipboardCheck, MapPin, ShieldCheck, CheckCircle2, RefreshCw, Route as RouteIcon,
   LocateFixed, ExternalLink, Clock, ArrowRight, RotateCcw, Lock, Home,
 } from 'lucide-react'
@@ -17,7 +17,6 @@ const FAILURE_REASONS = [
   'Customer refused delivery',
   'Unable to contact customer',
   'Damaged goods',
-  'OTP verification unsuccessful',
   'Other reason',
 ]
 
@@ -60,12 +59,13 @@ export default function DriverDashboardPage() {
   const [fitTrigger, setFitTrigger] = useState(0)
   const [recenterTrigger, setRecenterTrigger] = useState(0)
 
-  // Customer Delivery OTP modal state (existing flow preserved!)
-  const [otpOrder, setOtpOrder] = useState(null)
-  const [otpInput, setOtpInput] = useState('')
-  const [otpStatus, setOtpStatus] = useState('')
+  // Confirmation modal states (all operational OTP verification removed)
+  const [confirmStartOpen, setConfirmStartOpen] = useState(false)
+  const [confirmCompleteAllOpen, setConfirmCompleteAllOpen] = useState(false)
+  const [completeStopTarget, setCompleteStopTarget] = useState(null)
+  const [completingOrder, setCompletingOrder] = useState(false)
 
-  // Action progress flags for direct Start Trip / Complete Deliveries (no driver OTP)
+  // Action progress flags for direct Start Trip / Complete Deliveries
   const [startingTrip, setStartingTrip] = useState(false)
   const [completingDeliveries, setCompletingDeliveries] = useState(false)
 
@@ -265,13 +265,14 @@ export default function DriverDashboardPage() {
     }
   }
 
-  // ---------- DIRECT START TRIP & COMPLETE DELIVERIES (NO DRIVER OTP) ----------
+  // ---------- DIRECT START TRIP, ORDER COMPLETION & COMPLETE DELIVERIES (NO OTP) ----------
   const startTripDirect = async () => {
     if (!detail?.id || startingTrip) return
     setStartingTrip(true)
     try {
       const { data } = await api.post(`/trips/${detail.id}/start`)
       addToast(data.message || 'Trip started. Optimized navigation is ready.', 'success')
+      setConfirmStartOpen(false)
       if (data.trip) setDetail(data.trip)
       await loadTrips(true)
       selectTrip(detail.id, 'navigation')
@@ -294,6 +295,7 @@ export default function DriverDashboardPage() {
     try {
       const { data } = await api.post(`/trips/${detail.id}/complete-deliveries`)
       addToast(data.message || 'Delivery phase completed — return to warehouse.', 'success')
+      setConfirmCompleteAllOpen(false)
       if (data.trip) setDetail(data.trip)
       await loadTrips(true)
     } catch (err) {
@@ -304,27 +306,29 @@ export default function DriverDashboardPage() {
     }
   }
 
-  // ---------- CUSTOMER DELIVERY OTP (existing flow preserved!) ----------
-  const requestOtp = async (orderId) => {
-    setOtpOrder(orderId); setOtpInput(''); setOtpStatus('Sending OTP to customer...')
+  const confirmCompleteOrder = async () => {
+    if (!detail?.id || !completeStopTarget || completingOrder) return
+    setCompletingOrder(true)
     try {
-      const { data } = await api.post(`/trips/${detail.id}/orders/${orderId}/request-otp`)
-      setOtpStatus(data.message)
-      addToast(data.message, 'info')
+      const payload = liveLocation
+        ? {
+            delivery_location: {
+              lat: Number(liveLocation.lat),
+              lng: Number(liveLocation.lng),
+              ...(liveLocation.accuracy_m != null ? { accuracy_m: Number(liveLocation.accuracy_m) } : {}),
+            },
+          }
+        : {}
+      const { data } = await api.post(`/trips/${detail.id}/orders/${completeStopTarget.order_id}/complete`, payload)
+      addToast(data.message || `Order ${completeStopTarget.order_id} marked as Completed.`, 'success')
+      setCompleteStopTarget(null)
+      if (data.trip) setDetail(data.trip)
+      await loadDetail(detail.id, false)
+      await loadTrips(true)
     } catch (err) {
-      setOtpStatus(err.response?.data?.error || 'OTP delivery blocked/unavailable.')
-      addToast(err.response?.data?.error || 'OTP request failed.', 'error')
-    }
-  }
-
-  const verifyOtp = async (e) => {
-    e.preventDefault()
-    try {
-      const { data } = await api.post(`/trips/${detail.id}/orders/${otpOrder}/verify-otp`, { otp: otpInput })
-      addToast(data.message, 'success')
-      setOtpOrder(null); setOtpInput(''); loadDetail(detail.id, false); loadTrips(true)
-    } catch (err) {
-      addToast(err.response?.data?.error || 'Invalid OTP.', 'error')
+      addToast(err.response?.data?.error || 'Could not complete order.', 'error')
+    } finally {
+      setCompletingOrder(false)
     }
   }
 
@@ -443,7 +447,7 @@ export default function DriverDashboardPage() {
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </button>
         </div>
-        <EmptyState icon={Truck} title="No trip has been assigned" description="Once Admin approves your account and assigns a warehouse trip, your deliveries, checklist, route navigation, OTP confirmation, and return controls will appear here." />
+        <EmptyState icon={Truck} title="No trip has been assigned" description="Once Admin approves your account and assigns a warehouse trip, your deliveries, checklist, route navigation, delivery confirmations, and return controls will appear here." />
       </div>
     )
   }
@@ -591,7 +595,7 @@ export default function DriverDashboardPage() {
                   <button
                     type="button"
                     disabled={!startElig?.eligible || startingTrip}
-                    onClick={startTripDirect}
+                    onClick={() => setConfirmStartOpen(true)}
                     className={`py-2 px-4 text-xs inline-flex items-center gap-1.5 rounded-xl font-bold transition ${
                       startElig?.eligible
                         ? 'rm-btn-primary'
@@ -666,7 +670,7 @@ export default function DriverDashboardPage() {
               </div>
             )}
 
-            {/* DELIVERY PROGRESS BAR & COMPLETE DELIVERIES OTP */}
+            {/* DELIVERY PROGRESS BAR & COMPLETE DELIVERIES */}
             {delProg && detail.status === 'in_transit' && (
               <div className="p-3 rounded-xl bg-[var(--rm-surface-alt)] border border-[var(--rm-border)] space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -678,7 +682,7 @@ export default function DriverDashboardPage() {
                     <button
                       type="button"
                       disabled={!compElig?.can_complete_deliveries || completingDeliveries}
-                      onClick={completeDeliveriesDirect}
+                      onClick={() => setConfirmCompleteAllOpen(true)}
                       className={`py-1.5 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg font-bold transition ${
                         compElig?.can_complete_deliveries
                           ? 'rm-btn-primary'
@@ -917,13 +921,18 @@ export default function DriverDashboardPage() {
             </div>
           )}
 
-          {/* NUMBERED DELIVERY SEQUENCE & CUSTOMER OTP VERIFICATION */}
-          {(tab === 'dashboard' || tab === 'deliveries' || tab === 'navigation') && (
+          {/* NUMBERED DELIVERY SEQUENCE & DIRECT COMPLETION */}
+          {(tab === 'dashboard' || tab === 'deliveries' || tab === 'navigation' || tab === 'history') && (
             <div className="space-y-3">
               {tab === 'navigation' && (
                 <h2 className="text-sm font-extrabold text-[var(--rm-text)]">Approved Delivery Sequence</h2>
               )}
-              {orderedStops.map((s) => {
+              {tab === 'history' && (
+                <h2 className="text-sm font-extrabold text-[var(--rm-text)]">Delivery History</h2>
+              )}
+              {orderedStops
+                .filter((s) => tab !== 'history' || ['delivered', 'failed'].includes(s.status))
+                .map((s) => {
                 const isNext = nextStop && s.order_id === nextStop.order_id && !['delivered', 'failed'].includes(s.status)
                 const stopMapsUrl = Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng))
                   ? `https://www.google.com/maps/dir/?api=1&destination=${Number(s.lat)},${Number(s.lng)}&travelmode=driving`
@@ -971,11 +980,16 @@ export default function DriverDashboardPage() {
                       )}
                       {detail.status === 'in_transit' && !['delivered', 'failed'].includes(s.status) && (
                         <>
-                          <button onClick={() => requestOtp(s.order_id)} className="rm-btn-primary py-2 px-3 text-xs"><KeyRound className="w-3.5 h-3.5" /> Request OTP</button>
-                          <button onClick={() => setFailOrder(s.order_id)} className="rm-btn-secondary py-2 px-3 text-xs text-[var(--rm-danger-text)]"><XCircle className="w-3.5 h-3.5" /> Mark Failed</button>
+                          <button type="button" onClick={() => setCompleteStopTarget(s)} className="rm-btn-primary py-2 px-3 text-xs"><CheckCircle2 className="w-3.5 h-3.5" /> Mark as Completed</button>
+                          <button type="button" onClick={() => setFailOrder(s.order_id)} className="rm-btn-secondary py-2 px-3 text-xs text-[var(--rm-danger-text)]"><XCircle className="w-3.5 h-3.5" /> Mark Failed</button>
                         </>
                       )}
-                      {s.status === 'delivered' && <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--rm-success-text)]"><CheckCircle2 className="w-4 h-4" /> OTP Verified</span>}
+                      {s.status === 'delivered' && (
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--rm-success-text)]">
+                          <CheckCircle2 className="w-4 h-4" />
+                          {s.confirmation_method === 'driver_confirmed' ? 'Delivered (Driver Confirmed)' : 'Delivered'}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )
@@ -1017,24 +1031,77 @@ export default function DriverDashboardPage() {
         </>
       )}
 
-      {/* CUSTOMER DELIVERY OTP MODAL (existing flow preserved!) */}
-      {otpOrder && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form onSubmit={verifyOtp} className="rm-card p-6 max-w-sm w-full space-y-4">
-            <h3 className="text-lg font-extrabold">OTP Delivery Verification</h3>
-            <p className="text-xs text-[var(--rm-text-muted)]">Order: <b>{otpOrder}</b><br />{otpStatus}</p>
-            <input required maxLength={6} className="rm-input text-center tracking-widest text-lg font-mono" placeholder="6-digit OTP" value={otpInput} onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))} />
-            <div className="flex gap-2">
-              <button type="submit" className="rm-btn-primary flex-1 py-2.5">Verify &amp; Deliver</button>
-              <button type="button" onClick={() => setOtpOrder(null)} className="rm-btn-secondary py-2.5 px-4">Cancel</button>
+      {/* START TRIP CONFIRMATION MODAL (no OTP) */}
+      {confirmStartOpen && detail && (
+        <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-start-title">
+          <div className="rm-card p-6 max-w-sm w-full space-y-4">
+            <h3 id="confirm-start-title" className="text-lg font-extrabold">Start Trip</h3>
+            <p className="text-sm text-[var(--rm-text-muted)]">Are you sure you want to start this trip?</p>
+            <div className="p-3 rounded-xl bg-[var(--rm-surface-alt)] border border-[var(--rm-border)] text-xs space-y-1">
+              <div>Trip: <b>{detail.trip_code}</b></div>
+              <div>Vehicle: <b>{detail.vehicle?.registration_number || detail.vehicle?.vehicle_code || '—'}</b></div>
+              <div>Warehouse: <b>{detail.warehouse?.name || '—'}</b></div>
             </div>
-          </form>
+            <div className="flex gap-2">
+              <button type="button" disabled={startingTrip} onClick={startTripDirect} className="rm-btn-primary flex-1 py-2.5">
+                {startingTrip ? 'Starting...' : 'Confirm Start'}
+              </button>
+              <button type="button" disabled={startingTrip} onClick={() => setConfirmStartOpen(false)} className="rm-btn-secondary py-2.5 px-4">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MARK ORDER AS COMPLETED CONFIRMATION MODAL (no OTP) */}
+      {completeStopTarget && (
+        <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-order-title">
+          <div className="rm-card p-6 max-w-md w-full space-y-4">
+            <h3 id="confirm-order-title" className="text-lg font-extrabold">Mark Order as Completed</h3>
+            <p className="text-sm text-[var(--rm-text-muted)]">Are you sure this order has been delivered successfully?</p>
+            <div className="p-3.5 rounded-xl bg-[var(--rm-surface-alt)] border border-[var(--rm-border)] text-xs space-y-1.5">
+              <div><span className="text-[var(--rm-text-muted)]">Order ID:</span> <b>{completeStopTarget.order_id}</b></div>
+              <div><span className="text-[var(--rm-text-muted)]">Customer:</span> <b>{completeStopTarget.customer_name || '—'}</b></div>
+              <div><span className="text-[var(--rm-text-muted)]">Delivery address:</span> <b>{[completeStopTarget.house_number, completeStopTarget.delivery_address, completeStopTarget.landmark].filter(Boolean).join(', ') || '—'}</b></div>
+              <div><span className="text-[var(--rm-text-muted)]">Goods:</span> <b>{completeStopTarget.product_name || completeStopTarget.category || '—'}</b></div>
+              <div><span className="text-[var(--rm-text-muted)]">Quantity:</span> <b>{completeStopTarget.quantity ?? 1} ({completeStopTarget.weight_kg ?? 0} kg)</b></div>
+            </div>
+            <div className="flex gap-2">
+              <button type="button" disabled={completingOrder} onClick={confirmCompleteOrder} className="rm-btn-primary flex-1 py-2.5">
+                {completingOrder ? 'Saving...' : 'Confirm'}
+              </button>
+              <button type="button" disabled={completingOrder} onClick={() => setCompleteStopTarget(null)} className="rm-btn-secondary py-2.5 px-4">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* COMPLETE DELIVERIES CONFIRMATION MODAL (no OTP) */}
+      {confirmCompleteAllOpen && detail && (
+        <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-complete-all-title">
+          <div className="rm-card p-6 max-w-sm w-full space-y-4">
+            <h3 id="confirm-complete-all-title" className="text-lg font-extrabold">Complete Deliveries</h3>
+            <p className="text-sm text-[var(--rm-text-muted)]">
+              All eligible deliveries have been completed. Do you want to finish the delivery journey?
+            </p>
+            <div className="flex gap-2">
+              <button type="button" disabled={completingDeliveries} onClick={completeDeliveriesDirect} className="rm-btn-primary flex-1 py-2.5">
+                {completingDeliveries ? 'Completing...' : 'Confirm Completion'}
+              </button>
+              <button type="button" disabled={completingDeliveries} onClick={() => setConfirmCompleteAllOpen(false)} className="rm-btn-secondary py-2.5 px-4">
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
       {/* Fail Reason Modal */}
       {failOrder && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[1000] bg-black/50 flex items-center justify-center p-4">
           <form onSubmit={submitFail} className="rm-card p-6 max-w-sm w-full space-y-4">
             <h3 className="text-lg font-extrabold">Mark Delivery Failed</h3>
             <p className="text-xs text-[var(--rm-text-muted)]">Order: <b>{failOrder}</b></p>

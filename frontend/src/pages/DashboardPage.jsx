@@ -136,7 +136,7 @@ export default function DashboardPage() {
           </div>
           <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-[var(--rm-border)]">
             <Link to="/warehouses" className="rm-btn-secondary py-2 text-xs"><Plus className="w-3.5 h-3.5" /> Warehouse</Link>
-            {user?.role !== 'admin' && (
+            {user?.role === 'admin' && (
               <Link to="/orders/import" className="rm-btn-secondary py-2 text-xs"><Upload className="w-3.5 h-3.5" /> Orders CSV</Link>
             )}
             <Link to="/simulation" className="rm-btn-secondary py-2 text-xs"><PlayCircle className="w-3.5 h-3.5" /> Simulation</Link>

@@ -12,7 +12,7 @@ export default function WarehouseDetailsPage() {
   const { warehouseId } = useParams()
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
-  const visibleTabs = isAdmin ? TABS.filter((t) => t !== 'Invoices') : TABS
+  const visibleTabs = isAdmin ? TABS : TABS.filter((t) => t !== 'Invoices')
   const [tab, setTab] = useState('Overview')
   const [wh, setWh] = useState(null)
   const [orders, setOrders] = useState([])
@@ -32,7 +32,7 @@ export default function WarehouseDetailsPage() {
     api.get(`/trips?warehouse_id=${warehouseId}`).then((r) => setTrips(r.data.trips || [])).catch(() => {})
     api.get('/routes').then((r) => setRoutes((r.data.routes || []).filter((rt) => String(rt.warehouse_id) === warehouseId))).catch(() => {})
     api.get('/inspections').then((r) => setInspections((r.data.inspections || []).filter((i) => String(i.warehouse_id) === warehouseId))).catch(() => {})
-    if (!isAdmin) {
+    if (isAdmin) {
       api.get(`/invoices?warehouse_id=${warehouseId}`).then((r) => setInvoices(r.data.invoices || [])).catch(() => {})
     }
     api.get(`/reports/analytics?level=warehouse&warehouse_id=${warehouseId}`).then((r) => setReport(r.data)).catch(() => {})
@@ -86,7 +86,7 @@ export default function WarehouseDetailsPage() {
       {tab === 'Trips' && <SimpleTable rows={trips} empty="No trips for this warehouse." cols={[['Trip', (t) => t.trip_code], ['Date', (t) => t.scheduled_date], ['Weight', (t) => `${t.total_weight_kg} kg`], ['Status', (t) => <StatusBadge status={t.status} />]]} />}
       {tab === 'Routes' && <SimpleTable rows={routes} empty="No saved routes for this warehouse." cols={[['Vehicle', (r) => r.vehicle_code], ['Stops', (r) => r.stop_count], ['Distance', (r) => `${r.distance_km} km`], ['Status', (r) => <StatusBadge status={r.status} />]]} />}
       {tab === 'Inspections' && <SimpleTable rows={inspections} empty="No inspections for this warehouse." cols={[['Vehicle', (i) => i.vehicle_code], ['Stage', (i) => i.stage], ['Condition', (i) => i.condition], ['Status', (i) => <StatusBadge status={i.verification_status} />]]} />}
-      {!isAdmin && tab === 'Invoices' && <SimpleTable rows={invoices} empty="No invoices for this warehouse." cols={[['Invoice', (i) => i.invoice_number], ['Type', (i) => i.invoice_type], ['Total', (i) => `₹${i.total_amount}`], ['Tolls', (i) => i.toll_charges != null ? `₹${i.toll_charges}` : 'Unavailable']]} />}
+      {isAdmin && tab === 'Invoices' && <SimpleTable rows={invoices} empty="No invoices for this warehouse." cols={[['Invoice', (i) => i.invoice_number], ['Type', (i) => i.invoice_type], ['Total', (i) => `₹${i.total_amount}`], ['Tolls', (i) => i.toll_charges != null ? `₹${i.toll_charges}` : 'Unavailable']]} />}
       {tab === 'Reports' && (
         <div className="rm-card p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div className="p-3 rounded-xl bg-[var(--rm-surface-alt)]"><div className="text-[var(--rm-text-muted)]">Orders</div><div className="font-extrabold text-base">{report?.metrics?.total_orders ?? 0}</div></div>

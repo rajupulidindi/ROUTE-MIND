@@ -1317,10 +1317,14 @@ def start_trip_v2(trip_id):
     })
 
 
-# ---------- 7. OTP DELIVERY VERIFICATION ----------
-@trip_bp.post("/trips/<trip_id>/orders/<order_id>/request-otp")
+# ---------- 7. DIRECT DRIVER DELIVERY CONFIRMATION (OPERATIONAL OTP REMOVED) ----------
+@trip_bp.post("/trips/<trip_id>/orders/<order_id>/complete")
 @require_roles("driver", require_company=True)
-def request_delivery_otp(trip_id, order_id):
+def complete_delivery_order(trip_id, order_id):
+    """Mark an individual order delivered directly by the assigned driver (no OTP).
+    Clearly records confirmation_method='driver_confirmed' and otp_verified=False.
+    Prevents duplicate completion, cross-driver completion, and invalid transitions.
+    """
     db = get_db()
     cid = g.current_company_id
     oid = to_object_id(trip_id)
@@ -1328,149 +1332,116 @@ def request_delivery_otp(trip_id, order_id):
     if not trip or str(trip.get("driver_id")) != str(g.current_user.get("driver_id") or ""):
         return jsonify({"error": "Authorized trip not found."}), 403
     if trip.get("status") != "in_transit":
-        return jsonify({"error": "Trip must be 'in_transit' to request delivery OTP."}), 409
+        return jsonify({"error": f"Trip must be 'in_transit' to mark an order as completed (current: '{trip.get('status')}')."}), 409
     if order_id not in (trip.get("order_ids") or []):
         return jsonify({"error": "Order does not belong to this trip."}), 404
 
     order = db.orders.find_one({"company_id": cid, "order_id": order_id})
     if not order:
         return jsonify({"error": "Order not found."}), 404
-    if order.get("status") in ("delivered", "otp_verified"):
-        return jsonify({"error": f"Order {order_id} is already delivered."}), 409
-
-    # Block if handover pending
-    if db.cargo_handovers.find_one({"company_id": cid, "status": "pending", "order_ids": order_id}):
-        return jsonify({"error": "Physical cargo handover must be confirmed before requesting delivery OTP."}), 409
-
-    # Enforce resend cooldown
-    now = utc_now()
-    last = db.delivery_otps.find_one({"company_id": cid, "trip_id": str(trip["_id"]), "order_id": order_id}, sort=[("created_at", -1)])
-    if last and last.get("created_at"):
-        ts = last["created_at"]
-        if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
-        elapsed = (now - ts).total_seconds()
-        if elapsed < Config.OTP_RESEND_COOLDOWN_SECONDS:
-            wait = int(Config.OTP_RESEND_COOLDOWN_SECONDS - elapsed)
-            return jsonify({"error": f"Please wait {wait}s before requesting a new OTP."}), 429
-
-    # Generate cryptographically secure 6-digit OTP (NEVER stored plaintext, NEVER returned in API!)
-    otp_code = f"{secrets.randbelow(1000000):06d}"
-    expires_at = now + timedelta(minutes=Config.OTP_EXPIRY_MINUTES)
-    sent_ok, channel = _send_otp_via_configured_provider(order, otp_code, trip["trip_code"])
-    if not sent_ok:
-        log_activity("otp_delivery_blocked", "otp", order_id, f"External OTP delivery unavailable ({channel})", cid, outcome="blocked")
-        return jsonify({
-            "error": "OTP delivery provider is not configured (BLOCKED). Configure SMTP or SMS gateway credentials to send OTPs to customers.",
-            "delivery_status": "blocked",
-            "channel": channel,
-        }), 503
-
-    # Invalidate any prior active OTPs for this order/trip
-    db.delivery_otps.update_many(
-        {"company_id": cid, "trip_id": str(trip["_id"]), "order_id": order_id, "used": False},
-        {"$set": {"invalidated": True}},
-    )
-    db.delivery_otps.insert_one({
-        "company_id": cid,
-        "trip_id": str(trip["_id"]),
-        "order_id": order_id,
-        "otp_hash": hash_password(otp_code),
-        "attempts": 0,
-        "max_attempts": Config.OTP_MAX_ATTEMPTS,
-        "used": False,
-        "invalidated": False,
-        "channel": channel,
-        "expires_at": expires_at,
-        "created_at": now,
-    })
-
-    if channel == "isolated_test_adapter" and not Config.IS_PRODUCTION:
-        _TEST_OTP_CAPTURE[f"{trip['_id']}:{order_id}"] = otp_code
-
-    _record_event(db, cid, str(trip["_id"]), "otp_requested", f"Delivery OTP issued via {channel} (code hidden).", order_id)
-    # NEVER return the OTP code in response JSON!
-    return jsonify({
-        "message": f"One-time verification code sent to customer ({channel}). Ask customer for the 6-digit code.",
-        "delivery_channel": channel,
-        "expires_in_minutes": Config.OTP_EXPIRY_MINUTES,
-        "resend_cooldown_seconds": Config.OTP_RESEND_COOLDOWN_SECONDS,
-    })
-
-
-@trip_bp.post("/trips/<trip_id>/orders/<order_id>/verify-otp")
-@require_roles("driver", require_company=True)
-def verify_delivery_otp(trip_id, order_id):
-    data = request.get_json(silent=True) or {}
-    submitted = str(data.get("otp", "")).strip()
-    if not submitted or not submitted.isdigit():
-        return jsonify({"error": "Enter the numeric 6-digit OTP provided by the customer."}), 400
-
-    db = get_db()
-    cid = g.current_company_id
-    oid = to_object_id(trip_id)
-    trip = db.trips.find_one({"_id": oid, "company_id": cid}) if oid else None
-    if not trip or str(trip.get("driver_id")) != str(g.current_user.get("driver_id") or ""):
-        return jsonify({"error": "Authorized trip not found."}), 403
-
-    order = db.orders.find_one({"company_id": cid, "order_id": order_id})
-    if not order:
-        return jsonify({"error": "Order not found."}), 404
+    if order.get("status") == "cancelled":
+        return jsonify({"error": f"Order {order_id} is cancelled and cannot be completed."}), 409
+    if order.get("status") == "failed":
+        return jsonify({"error": f"Order {order_id} is already marked failed."}), 409
     if order.get("status") == "delivered":
-        return jsonify({"message": f"Order {order_id} was already delivered.", "idempotent": True})
+        return jsonify({"message": f"Order {order_id} was already delivered.", "status": "delivered", "idempotent": True})
 
-    otp_rec = db.delivery_otps.find_one(
-        {"company_id": cid, "trip_id": str(trip["_id"]), "order_id": order_id, "used": False, "invalidated": False},
-        sort=[("created_at", -1)],
-    )
-    if not otp_rec:
-        return jsonify({"error": "No active OTP found. Request a new delivery OTP first."}), 400
+    # Block if physical cargo handover is still pending
+    if db.cargo_handovers.find_one({"company_id": cid, "status": "pending", "order_ids": order_id}):
+        return jsonify({"error": "Physical cargo handover must be confirmed before completing this delivery."}), 409
+
+    data = request.get_json(silent=True) or {}
+    loc_in = data.get("delivery_location")
+    delivery_loc = None
+    if isinstance(loc_in, dict):
+        lat = safe_float(loc_in.get("lat"))
+        lng = safe_float(loc_in.get("lng"))
+        if lat is not None and lng is not None and -90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0:
+            delivery_loc = {"lat": lat, "lng": lng}
+            acc = safe_float(loc_in.get("accuracy_m"))
+            if acc is not None and acc >= 0:
+                delivery_loc["accuracy_m"] = acc
 
     now = utc_now()
-    exp = otp_rec.get("expires_at")
-    if exp and exp.tzinfo is None:
-        exp = exp.replace(tzinfo=timezone.utc)
-    if exp and exp < now:
-        db.delivery_otps.update_one({"_id": otp_rec["_id"]}, {"$set": {"invalidated": True}})
-        return jsonify({"error": "OTP has expired. Request a new OTP."}), 400
+    order_set = {
+        "status": "delivered",
+        "delivered_at": now,
+        "delivery_confirmed_by": "driver",
+        "confirmed_by_driver_id": str(trip.get("driver_id") or ""),
+        "confirmed_by_user_id": str(g.current_user.get("_id") or g.current_user.get("id") or ""),
+        "confirmation_method": "driver_confirmed",
+        "otp_verified": False,
+        "confirmed_trip_id": str(trip["_id"]),
+        "confirmed_vehicle_id": str(trip.get("vehicle_id") or ""),
+        "updated_at": now,
+    }
+    if delivery_loc:
+        order_set["delivery_location"] = delivery_loc
 
-    if int(otp_rec.get("attempts", 0)) >= int(otp_rec.get("max_attempts", Config.OTP_MAX_ATTEMPTS)):
-        db.delivery_otps.update_one({"_id": otp_rec["_id"]}, {"$set": {"invalidated": True}})
-        return jsonify({"error": "Maximum OTP retry limit reached. Request a new OTP."}), 429
-
-    if not verify_password(otp_rec["otp_hash"], submitted):
-        db.delivery_otps.update_one({"_id": otp_rec["_id"]}, {"$inc": {"attempts": 1}})
-        remaining = max(0, int(otp_rec.get("max_attempts", 5)) - int(otp_rec.get("attempts", 0)) - 1)
-        return jsonify({"error": f"Invalid OTP. {remaining} attempt(s) remaining."}), 400
-
-    # Atomic single-use OTP consume!
-    res = db.delivery_otps.update_one(
-        {"_id": otp_rec["_id"], "used": False},
-        {"$set": {"used": True, "verified_at": now}},
+    # Atomic conditional write prevents duplicate delivery completion & double-counting
+    order_res = db.orders.update_one(
+        {"company_id": cid, "order_id": order_id, "status": {"$nin": ["delivered", "cancelled", "failed"]}},
+        {"$set": order_set},
     )
-    if res.modified_count == 0:
-        return jsonify({"error": "OTP has already been used."}), 409
+    if order_res.modified_count == 0:
+        refreshed = db.orders.find_one({"company_id": cid, "order_id": order_id}) or {}
+        if refreshed.get("status") == "delivered":
+            return jsonify({"message": f"Order {order_id} was already delivered.", "status": "delivered", "idempotent": True})
+        return jsonify({"error": f"Order {order_id} could not be completed in its current state."}), 409
 
-    # Mark order otp_verified -> delivered & update route stop + driver completed count
-    db.orders.update_one(
-        {"company_id": cid, "order_id": order_id},
-        {"$set": {"status": "delivered", "otp_verified": True, "otp_verified_at": now, "delivered_at": now, "updated_at": now}},
-    )
     if trip.get("route_id") and to_object_id(trip["route_id"]):
-        rt = db.routes.find_one({"_id": to_object_id(trip["route_id"])})
+        rt = db.routes.find_one({"_id": to_object_id(trip["route_id"]), "company_id": cid})
         if rt:
             stops = rt.get("stops", [])
             for s in stops:
                 if s.get("order_id") == order_id:
                     s["status"] = "delivered"
-                    s["otp_verified"] = True
+                    s["confirmation_method"] = "driver_confirmed"
+                    s["otp_verified"] = False
                     s["completed_at"] = now.isoformat()
             db.routes.update_one({"_id": rt["_id"]}, {"$set": {"stops": stops, "updated_at": now}})
 
-    db.drivers.update_one({"_id": to_object_id(trip["driver_id"])}, {"$inc": {"completed_deliveries": 1}})
-    _record_event(db, cid, str(trip["_id"]), "otp_verified_delivery", f"Order {order_id} OTP-verified and marked Delivered.", order_id)
-    push_notification(cid, f"Delivery confirmed (OTP): {order_id}", f"{order_id} on {trip['trip_code']} verified and delivered.", "success", "delivery", ["admin", "warehouse_manager"], trip.get("warehouse_id"), link_path=f"/overview?trip_id={trip['trip_code']}")
-    return jsonify({"message": f"OTP verified. Order {order_id} marked Delivered.", "status": "delivered"})
+    if trip.get("driver_id") and to_object_id(trip["driver_id"]):
+        db.drivers.update_one(
+            {"_id": to_object_id(trip["driver_id"]), "company_id": cid},
+            {"$inc": {"completed_deliveries": 1}},
+        )
+
+    _record_event(
+        db, cid, str(trip["_id"]), "driver_confirmed_delivery",
+        f"Order {order_id} marked Delivered (driver-confirmed, no OTP).", order_id,
+    )
+    push_notification(
+        cid,
+        f"Delivery completed: {order_id}",
+        f"{order_id} on {trip['trip_code']} was marked delivered by the driver.",
+        "success",
+        "delivery",
+        ["admin", "warehouse_manager"],
+        trip.get("warehouse_id"),
+        link_path=f"/overview?trip_id={trip['trip_code']}",
+    )
+    log_activity("driver_confirmed_delivery", "order", order_id, f"Delivered on {trip['trip_code']} (driver-confirmed)")
+    return jsonify({
+        "message": f"Order {order_id} marked as Delivered (driver-confirmed).",
+        "status": "delivered",
+        "confirmation_method": "driver_confirmed",
+        "trip": _sync_trip_from_route(db, db.trips.find_one({"_id": oid, "company_id": cid})),
+    })
+
+
+@trip_bp.post("/trips/<trip_id>/orders/<order_id>/request-otp")
+@require_roles("driver", require_company=True)
+def request_delivery_otp_removed(trip_id, order_id):
+    """Operational customer delivery OTP has been removed. Historical records remain untouched."""
+    return jsonify({"error": "Operational OTP verification has been removed. Use 'Mark as Completed' to confirm delivery."}), 404
+
+
+@trip_bp.post("/trips/<trip_id>/orders/<order_id>/verify-otp")
+@require_roles("driver", require_company=True)
+def verify_delivery_otp_removed(trip_id, order_id):
+    """Operational customer delivery OTP has been removed. Historical records remain untouched."""
+    return jsonify({"error": "Operational OTP verification has been removed. Use 'Mark as Completed' to confirm delivery."}), 404
 
 
 # ---------- 8. MARK ORDER FAILED (EXACT 7 REASONS) & REPORT TRIP FAILURE ----------

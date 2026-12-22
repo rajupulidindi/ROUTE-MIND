@@ -90,7 +90,7 @@ export default function App() {
                   <Route path="/drivers/:driverId" element={<ProtectedRoute roles={['admin', 'warehouse_manager']} requireCompany><DriverDetailsPage /></ProtectedRoute>} />
                   <Route path="/users" element={<ProtectedRoute roles={['admin', 'warehouse_manager']} requireCompany><UsersPage /></ProtectedRoute>} />
                   <Route path="/orders" element={<ProtectedRoute roles={['admin', 'warehouse_manager']} requireCompany><OrdersPage /></ProtectedRoute>} />
-                  <Route path="/orders/import" element={<ProtectedRoute roles={['warehouse_manager']} requireCompany><ImportOrdersPage /></ProtectedRoute>} />
+                  <Route path="/orders/import" element={<ProtectedRoute roles={['admin']} requireCompany><ImportOrdersPage /></ProtectedRoute>} />
                   <Route path="/routes" element={<ProtectedRoute roles={['admin', 'warehouse_manager']} requireCompany><PlanRoutesPage /></ProtectedRoute>} />
                   <Route path="/dispatch" element={<ProtectedRoute roles={['admin', 'warehouse_manager']} requireCompany><DispatchBoardPage /></ProtectedRoute>} />
                   <Route path="/breakdown" element={<ProtectedRoute roles={['admin', 'warehouse_manager']} requireCompany><BreakdownRecoveryPage /></ProtectedRoute>} />
@@ -102,7 +102,7 @@ export default function App() {
                   {/* Driver & Shared Views */}
                   <Route path="/driver" element={<ProtectedRoute roles={['driver', 'admin']} requireCompany><DriverDashboardPage /></ProtectedRoute>} />
                   <Route path="/inspections" element={<ProtectedRoute roles={['driver', 'admin', 'warehouse_manager']} requireCompany><InspectionsPage /></ProtectedRoute>} />
-                  <Route path="/invoices" element={<ProtectedRoute roles={['driver', 'warehouse_manager']} requireCompany><InvoicesPage /></ProtectedRoute>} />
+                  <Route path="/invoices" element={<ProtectedRoute roles={['admin']} requireCompany><InvoicesPage /></ProtectedRoute>} />
                   <Route path="/profile" element={<ProtectedRoute roles={['driver', 'admin', 'warehouse_manager']}><ProfilePage /></ProtectedRoute>} />
                 </Route>
 

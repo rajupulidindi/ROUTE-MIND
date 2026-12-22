@@ -248,7 +248,7 @@ export default function OrdersPage() {
           <button onClick={() => { setForm({ ...EMPTY_ORDER, order_id: `ORD-E${Math.floor(100 + Math.random() * 900)}`, priority: 'urgent' }); setEmPreview(null); setEmergencyOpen(true) }} className="rm-btn-secondary text-[var(--rm-warning-text)]">
             <Zap className="w-4 h-4" /> Urgent order
           </button>
-          {user?.role !== 'admin' && (
+          {user?.role === 'admin' && (
             <Link to="/orders/import" className="rm-btn-secondary">
               <Upload className="w-4 h-4" /> Import CSV
             </Link>

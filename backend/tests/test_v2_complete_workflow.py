@@ -237,16 +237,12 @@ def test_full_end_to_end_registration_trip_otp_return_invoice_comparison(env):
     assert client.post(f"/api/trips/{trip_id}/resolve-discrepancy", headers=_h(wm_tok), json={"note": "Box replaced"}).status_code == 200
     assert client.post(f"/api/trips/{trip_id}/start", headers=_h(drv_tok)).status_code == 200
 
-    # 10. OTP Delivery Verification (ORD-1) — never exposes OTP in JSON!
-    otp_req = client.post(f"/api/trips/{trip_id}/orders/ORD-1/request-otp", headers=_h(drv_tok))
-    assert otp_req.status_code == 200
-    assert "otp" not in json.dumps(otp_req.get_json()).lower() or "delivery_channel" in otp_req.get_json()
-    real_otp = get_test_otp_for_pytest(trip_id, "ORD-1")
-    assert real_otp and len(real_otp) == 6
-    assert real_otp not in json.dumps(otp_req.get_json())  # OTP NEVER leaked in response!
-    assert client.post(f"/api/trips/{trip_id}/orders/ORD-1/verify-otp", headers=_h(drv_tok), json={"otp": "000000" if real_otp != "000000" else "111111"}).status_code == 400
-    assert client.post(f"/api/trips/{trip_id}/orders/ORD-1/verify-otp", headers=_h(drv_tok), json={"otp": real_otp}).status_code == 200
-    assert client.post(f"/api/trips/{trip_id}/orders/ORD-1/verify-otp", headers=_h(drv_tok), json={"otp": real_otp}).status_code in (200, 409)
+    # 10. Direct driver delivery confirmation (ORD-1) — operational OTP removed (404)!
+    assert client.post(f"/api/trips/{trip_id}/orders/ORD-1/request-otp", headers=_h(drv_tok)).status_code == 404
+    assert client.post(f"/api/trips/{trip_id}/orders/ORD-1/verify-otp", headers=_h(drv_tok), json={"otp": "123456"}).status_code == 404
+    done_res = client.post(f"/api/trips/{trip_id}/orders/ORD-1/complete", headers=_h(drv_tok))
+    assert done_res.status_code == 200 and done_res.get_json()["confirmation_method"] == "driver_confirmed"
+    assert client.post(f"/api/trips/{trip_id}/orders/ORD-1/complete", headers=_h(drv_tok)).get_json().get("idempotent") is True
 
     # 11. Mark ORD-2 Failed (exact reason required; does not fail ORD-1!)
     assert client.post(f"/api/trips/{trip_id}/orders/ORD-2/fail", headers=_h(drv_tok), json={"reason": "Invalid reason"}).status_code == 400

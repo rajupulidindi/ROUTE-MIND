@@ -140,6 +140,8 @@ def test_driver_otp_endpoints_removed(env):
         f"/api/trips/{tid}/start/verify-otp",
         f"/api/trips/{tid}/complete-deliveries/request-otp",
         f"/api/trips/{tid}/complete-deliveries/verify-otp",
+        f"/api/trips/{tid}/orders/ORD-003/request-otp",
+        f"/api/trips/{tid}/orders/ORD-003/verify-otp",
     ):
         assert c.post(ep, json={"otp": "123456"}, headers=env["drv1_h"]).status_code == 404
 
@@ -193,13 +195,19 @@ def test_direct_start_customer_otp_direct_complete_and_closure(env):
     # Complete Deliveries blocked while pending (0/2)
     assert c.post(f"/api/trips/{tid}/complete-deliveries", headers=env["drv1_h"]).status_code == 409
 
-    # Individual customer delivery OTP still works!
-    assert c.post(f"/api/trips/{tid}/orders/ORD-003/request-otp", headers=env["drv1_h"]).status_code == 200
-    assert c.post(f"/api/trips/{tid}/orders/ORD-003/verify-otp", json={"otp": get_test_otp_for_pytest(tid, "ORD-003")}, headers=env["drv1_h"]).status_code == 200
+    # Direct driver order confirmation WITHOUT OTP!
+    # Unauthorized driver blocked
+    assert c.post(f"/api/trips/{tid}/orders/ORD-003/complete", headers=env["drv2_h"]).status_code == 403
+    r_o1 = c.post(f"/api/trips/{tid}/orders/ORD-003/complete", json={"delivery_location": {"lat": 17.7825, "lng": 83.385}}, headers=env["drv1_h"])
+    assert r_o1.status_code == 200 and r_o1.get_json()["confirmation_method"] == "driver_confirmed"
+    o1_doc = db.orders.find_one({"order_id": "ORD-003"})
+    assert o1_doc["status"] == "delivered" and o1_doc["otp_verified"] is False and o1_doc["delivery_confirmed_by"] == "driver"
+    # Duplicate completion is idempotent (no double-count)
+    assert c.post(f"/api/trips/{tid}/orders/ORD-003/complete", headers=env["drv1_h"]).get_json().get("idempotent") is True
+    assert db.drivers.find_one({"_id": to_object_id(env["d1_id"])})["completed_deliveries"] == 1
     assert c.post(f"/api/trips/{tid}/complete-deliveries", headers=env["drv1_h"]).status_code == 409
 
-    assert c.post(f"/api/trips/{tid}/orders/ORD-004/request-otp", headers=env["drv1_h"]).status_code == 200
-    assert c.post(f"/api/trips/{tid}/orders/ORD-004/verify-otp", json={"otp": get_test_otp_for_pytest(tid, "ORD-004")}, headers=env["drv1_h"]).status_code == 200
+    assert c.post(f"/api/trips/{tid}/orders/ORD-004/complete", headers=env["drv1_h"]).status_code == 200
 
     # Direct Complete Deliveries WITHOUT driver OTP!
     r_done = c.post(f"/api/trips/{tid}/complete-deliveries", headers=env["drv1_h"])
@@ -227,8 +235,7 @@ def test_direct_start_customer_otp_direct_complete_and_closure(env):
 def test_failed_delivery_not_counted_as_successful_completion(env):
     c, tid = env["client"], env["trip_id"]
     assert c.post(f"/api/trips/{tid}/start", headers=env["drv1_h"]).status_code == 200
-    assert c.post(f"/api/trips/{tid}/orders/ORD-003/request-otp", headers=env["drv1_h"]).status_code == 200
-    assert c.post(f"/api/trips/{tid}/orders/ORD-003/verify-otp", json={"otp": get_test_otp_for_pytest(tid, "ORD-003")}, headers=env["drv1_h"]).status_code == 200
+    assert c.post(f"/api/trips/{tid}/orders/ORD-003/complete", headers=env["drv1_h"]).status_code == 200
     assert c.post(f"/api/trips/{tid}/orders/ORD-004/fail", json={"reason": "Customer unavailable"}, headers=env["drv1_h"]).status_code == 200
 
     assert c.post(f"/api/trips/{tid}/complete-deliveries", headers=env["drv1_h"]).status_code == 409
