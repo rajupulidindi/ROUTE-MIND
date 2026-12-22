@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: routemind
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/ready
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: USE_MOCK_DB
+        value: "false"
+      - key: DATABASE_NAME
+        value: routemind
+      - key: MONGODB_URI
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: OSRM_BASE_URL
+        value: https://router.project-osrm.org
+      - key: OPTIMIZATION_TIME_LIMIT
+        value: "8"
+      - key: DEMO_MODE
+        value: "true"
+      - key: FRONTEND_URL
+        sync: false

@@ -1,0 +1,7 @@
+order_id,customer_name,contact_number,delivery_address,locality,lat,lng,weight_kg,quantity,category,priority,fragile,temperature_required,required_vehicle_type
+ORD-501,Coastal Tech,9849011101,"Rushikonda, Visakhapatnam",Rushikonda,17.7832,83.3812,120,4,Electronics,normal,true,false,any
+ORD-502,Dup Existing,9849011102,"Yendada, Visakhapatnam",Yendada,17.7745,83.3620,90,2,Groceries,normal,false,false,any
+ORD-502,Dup In File,9849011103,"Yendada, Visakhapatnam",Yendada,17.7745,83.3620,90,2,Groceries,normal,false,false,any
+ORD-503,Negative Weight,9849011104,"MVP Colony, Visakhapatnam",MVP Colony,17.7425,83.3340,-45,1,General goods,normal,false,false,any
+ORD-504,Bad Coords,9849011105,"Invalid Place",Invalid,999.0,83.2000,80,1,General goods,normal,false,false,any
+ORD-505,Blocked Cargo,9849011106,"Gajuwaka, Visakhapatnam",Gajuwaka,17.6905,83.2095,60,1,Prohibited goods,high,false,false,any

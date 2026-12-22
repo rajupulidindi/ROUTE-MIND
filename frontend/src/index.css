@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --rm-bg: #F7F7F2;
+  --rm-surface: #FFFFFF;
+  --rm-surface-alt: #EDF1EC;
+  --rm-primary: #203B32;
+  --rm-primary-hover: #172D26;
+  --rm-primary-contrast: #FFFFFF;
+  /* Darkened slightly from #688578 to guarantee >= 4.5:1 WCAG AA contrast on light surfaces */
+  --rm-accent: #3B5C4E;
+  --rm-text: #182320;
+  --rm-text-muted: #4A5A53;
+  --rm-border: #CDD6CE;
+  --rm-success-bg: #E7F5EC;
+  --rm-success-text: #14532D;
+  --rm-warning-bg: #FEF3C7;
+  --rm-warning-text: #78350F;
+  --rm-danger-bg: #FEE2E2;
+  --rm-danger-text: #7F1D1D;
+  --rm-info-bg: #E8F0EC;
+  --rm-info-text: #1F3B31;
+}
+
+.dark {
+  --rm-bg: #111815;
+  --rm-surface: #1B2520;
+  --rm-surface-alt: #24322B;
+  --rm-primary: #91B6A2;
+  --rm-primary-hover: #A8C8B6;
+  --rm-primary-contrast: #111815;
+  --rm-accent: #A5C6B4;
+  --rm-text: #F2F5F1;
+  --rm-text-muted: #BDCAC3;
+  --rm-border: #36453C;
+  --rm-success-bg: #133223;
+  --rm-success-text: #9AE6B4;
+  --rm-warning-bg: #3B2806;
+  --rm-warning-text: #FCD34D;
+  --rm-danger-bg: #3D1414;
+  --rm-danger-text: #FCA5A5;
+  --rm-info-bg: #1E2F27;
+  --rm-info-text: #C2DEC9;
+}
+
+@layer base {
+  html {
+    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+    scroll-behavior: smooth;
+    background-color: var(--rm-bg);
+    color: var(--rm-text);
+  }
+
+  body {
+    background-color: var(--rm-bg);
+    color: var(--rm-text);
+  }
+
+  /* Ensure select options remain legible in both light & dark themes */
+  select, option {
+    background-color: var(--rm-surface);
+    color: var(--rm-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--rm-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .rm-card {
+    background-color: var(--rm-surface);
+    color: var(--rm-text);
+    border: 1px solid var(--rm-border);
+    @apply rounded-xl shadow-card transition-colors;
+  }
+
+  .rm-btn-primary {
+    background-color: var(--rm-primary);
+    color: var(--rm-primary-contrast);
+    @apply inline-flex items-center justify-center gap-2 rounded-lg font-semibold px-4 py-2.5 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .rm-btn-primary:hover:not(:disabled) {
+    background-color: var(--rm-primary-hover);
+  }
+
+  .rm-btn-secondary {
+    background-color: var(--rm-surface);
+    color: var(--rm-text);
+    border: 1px solid var(--rm-border);
+    @apply inline-flex items-center justify-center gap-2 rounded-lg font-semibold px-4 py-2.5 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .rm-btn-secondary:hover:not(:disabled) {
+    background-color: var(--rm-surface-alt);
+  }
+
+  .rm-input {
+    background-color: var(--rm-surface);
+    color: var(--rm-text);
+    border: 1px solid var(--rm-border);
+    @apply w-full rounded-lg px-3.5 py-2.5 text-sm placeholder:text-[var(--rm-text-muted)] focus:outline-none focus:ring-2 focus:ring-[#3B5C4E]/30 dark:focus:ring-[#A5C6B4]/30 focus:border-[#203B32] dark:focus:border-[#91B6A2] transition;
+  }
+
+  .rm-label {
+    color: var(--rm-text-muted);
+    @apply block text-xs font-semibold mb-1.5;
+  }
+}
+
+/* Override dark-mode readability for Leaflet popups & Recharts tooltips */
+.leaflet-container {
+  font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+  z-index: 10;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background-color: var(--rm-surface) !important;
+  color: var(--rm-text) !important;
+  border: 1px solid var(--rm-border);
+}
+
+.custom-div-icon {
+  background: transparent;
+  border: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}

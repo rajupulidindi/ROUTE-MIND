@@ -1,0 +1,36 @@
+# Environment & secrets (NEVER include real .env files in Docker context)
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+
+# Virtual environments & dependencies
+backend/.venv/
+.venv/
+venv/
+node_modules/
+frontend/node_modules/
+
+# Generated builds & caches
+frontend/dist/
+dist/
+.vite/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Local screenshots / reference assets not needed inside runtime image
+reference_images/
+artifacts/
+screenshots/
+backend/backups/
+.git/

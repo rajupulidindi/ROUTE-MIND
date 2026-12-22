@@ -1,0 +1,30 @@
+{
+  "checks": [
+    {
+      "test": "login_password_toggle",
+      "status": "PASS"
+    },
+    {
+      "test": "register_independent_password_toggles",
+      "status": "PASS"
+    },
+    {
+      "test": "file_dropzone_pdf_img_invalid_big_replace_remove",
+      "status": "PASS"
+    },
+    {
+      "test": "geolocation_grant_deny_timeout_retry",
+      "status": "PASS"
+    },
+    {
+      "test": "order_create_edit_interactive_map_and_db",
+      "status": "PASS"
+    },
+    {
+      "test": "preview_optimized_plan_no_crash_and_save",
+      "status": "PASS",
+      "ui_elapsed_s": 8.508
+    }
+  ],
+  "console_errors": []
+}

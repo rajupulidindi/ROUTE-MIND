@@ -1,0 +1,51 @@
+order_id,customer_name,contact_number,delivery_address,locality,lat,lng,weight_kg,quantity,category,priority,fragile,temperature_required,required_vehicle_type
+ORD-201,Sai Traders,+91 98490 30001,"Rushikonda, Visakhapatnam",Rushikonda,17.7832,83.3812,110,4,Electronics,high,true,false,any
+ORD-202,Coastal Mart,+91 98490 30002,"Rushikonda, Visakhapatnam",Rushikonda,17.7885,83.3768,65,2,Groceries,normal,false,false,any
+ORD-203,Andhra Tech Hub,+91 98490 30003,"Rushikonda, Visakhapatnam",Rushikonda,17.7798,83.3745,75,3,General goods,normal,false,false,any
+ORD-204,Vizag Fresh Foods,+91 98490 30004,"Yendada, Visakhapatnam",Yendada,17.7745,83.362,90,3,Food products,normal,false,false,any
+ORD-205,Kailasa Medicos,+91 98490 30005,"Yendada, Visakhapatnam",Yendada,17.7695,83.354,55,2,Medicines,normal,false,false,any
+ORD-206,Bayview Electronics,+91 98490 30006,"Yendada, Visakhapatnam",Yendada,17.778,83.351,80,3,Electronics,normal,true,false,any
+ORD-207,Sri Lakshmi Stores,+91 98490 30007,"Kommadi, Visakhapatnam",Kommadi,17.826,83.3385,95,3,Furniture,normal,false,false,any
+ORD-208,Simhachalam Builders,+91 98490 30008,"Kommadi, Visakhapatnam",Kommadi,17.831,83.347,60,2,Groceries,normal,false,false,any
+ORD-209,Harbor Supplies,+91 98490 30009,"Kommadi, Visakhapatnam",Kommadi,17.8215,83.349,70,2,General goods,normal,false,false,any
+ORD-210,Dolphin Retail,+91 98490 30010,"PM Palem, Visakhapatnam",PM Palem,17.804,83.345,85,3,Glass products,normal,true,false,any
+ORD-211,Sunrise Pharma,+91 98490 30011,"PM Palem, Visakhapatnam",PM Palem,17.809,83.3515,50,2,Food products,normal,false,false,any
+ORD-212,Sagar Glass Works,+91 98490 30012,"PM Palem, Visakhapatnam",PM Palem,17.7985,83.338,75,3,Groceries,normal,false,false,any
+ORD-213,Metro Grocers,+91 98490 30013,"Madhurawada, Visakhapatnam",Madhurawada,17.8135,83.361,65,2,Electronics,normal,true,false,any
+ORD-214,Nagarjuna Furnishers,+91 98490 30014,"Madhurawada, Visakhapatnam",Madhurawada,17.824,83.3625,45,1,Medicines,normal,false,false,any
+ORD-215,Kalinga Industrial,+91 98490 30015,"Madhurawada, Visakhapatnam",Madhurawada,17.817,83.342,80,3,General goods,normal,false,false,any
+ORD-216,Vamsi Distributors,+91 98490 30016,"MVP Colony, Visakhapatnam",MVP Colony,17.7425,83.334,75,3,Groceries,high,false,false,any
+ORD-217,Oceanic Supermart,+91 98490 30017,"MVP Colony, Visakhapatnam",MVP Colony,17.7375,83.3295,60,2,Electronics,normal,true,false,any
+ORD-218,Padma Enterprises,+91 98490 30018,"MVP Colony, Visakhapatnam",MVP Colony,17.7465,83.327,90,3,Furniture,normal,false,false,any
+ORD-219,Bhavani Hardware,+91 98490 30019,"MVP Colony, Visakhapatnam",MVP Colony,17.733,83.3355,55,2,Food products,normal,false,false,any
+ORD-220,Shree Ganesh Mart,+91 98490 30020,"Seethammadhara, Visakhapatnam",Seethammadhara,17.7415,83.3115,70,2,General goods,normal,false,false,any
+ORD-221,Sai Traders,+91 98490 30021,"Seethammadhara, Visakhapatnam",Seethammadhara,17.748,83.306,50,2,Medicines,normal,false,false,any
+ORD-222,Coastal Mart,+91 98490 30022,"Seethammadhara, Visakhapatnam",Seethammadhara,17.7385,83.302,65,2,Groceries,normal,false,false,any
+ORD-223,Andhra Tech Hub,+91 98490 30023,"Siripuram, Visakhapatnam",Siripuram,17.724,83.3195,85,3,Glass products,normal,true,false,any
+ORD-224,Vizag Fresh Foods,+91 98490 30024,"Siripuram, Visakhapatnam",Siripuram,17.7285,83.3245,55,2,Electronics,normal,true,false,any
+ORD-225,Kailasa Medicos,+91 98490 30025,"Beach Road, Visakhapatnam",Beach Road,17.7175,83.324,60,2,Food products,normal,false,false,any
+ORD-226,Bayview Electronics,+91 98490 30026,"Beach Road, Visakhapatnam",Beach Road,17.7215,83.3305,50,2,Groceries,normal,false,false,any
+ORD-227,Sri Lakshmi Stores,+91 98490 30027,"Jagadamba Junction, Visakhapatnam",Jagadamba Junction,17.712,83.3015,95,3,Electronics,normal,true,false,any
+ORD-228,Simhachalam Builders,+91 98490 30028,"Jagadamba Junction, Visakhapatnam",Jagadamba Junction,17.7155,83.2975,70,2,General goods,normal,false,false,any
+ORD-229,Harbor Supplies,+91 98490 30029,"Railway New Colony, Visakhapatnam",Railway New Colony,17.725,83.2895,60,2,Groceries,normal,false,false,any
+ORD-230,Dolphin Retail,+91 98490 30030,"Railway New Colony, Visakhapatnam",Railway New Colony,17.7295,83.2845,75,3,Food products,normal,false,false,any
+ORD-231,Sunrise Pharma,+91 98490 30031,"Akkayyapalem, Visakhapatnam",Akkayyapalem,17.7355,83.295,80,3,General goods,normal,false,false,any
+ORD-232,Sagar Glass Works,+91 98490 30032,"Akkayyapalem, Visakhapatnam",Akkayyapalem,17.7395,83.291,55,2,Medicines,normal,false,false,any
+ORD-233,Metro Grocers,+91 98490 30033,"NAD Junction, Visakhapatnam",NAD Junction,17.7465,83.2365,90,3,Industrial equipment,normal,false,false,any
+ORD-234,Nagarjuna Furnishers,+91 98490 30034,"NAD Junction, Visakhapatnam",NAD Junction,17.741,83.2415,75,3,General goods,normal,false,false,any
+ORD-235,Kalinga Industrial,+91 98490 30035,"NAD Junction, Visakhapatnam",NAD Junction,17.751,83.232,65,2,Groceries,normal,false,false,any
+ORD-236,Vamsi Distributors,+91 98490 30036,"Duvvada, Visakhapatnam",Duvvada,17.6995,83.1535,115,4,Industrial equipment,high,false,false,any
+ORD-237,Oceanic Supermart,+91 98490 30037,"Duvvada, Visakhapatnam",Duvvada,17.7055,83.1595,80,3,General goods,normal,false,false,any
+ORD-238,Padma Enterprises,+91 98490 30038,"Duvvada, Visakhapatnam",Duvvada,17.694,83.162,65,2,Furniture,normal,false,false,any
+ORD-239,Bhavani Hardware,+91 98490 30039,"Kurmannapalem, Visakhapatnam",Kurmannapalem,17.6845,83.1695,100,4,Industrial equipment,normal,false,false,any
+ORD-240,Shree Ganesh Mart,+91 98490 30040,"Kurmannapalem, Visakhapatnam",Kurmannapalem,17.679,83.1755,75,3,Groceries,normal,false,false,any
+ORD-241,Sai Traders,+91 98490 30041,"Kurmannapalem, Visakhapatnam",Kurmannapalem,17.6885,83.178,60,2,Food products,normal,false,false,any
+ORD-242,Coastal Mart,+91 98490 30042,"Gajuwaka, Visakhapatnam",Gajuwaka,17.692,83.214,85,3,Electronics,normal,true,false,any
+ORD-243,Andhra Tech Hub,+91 98490 30043,"Gajuwaka, Visakhapatnam",Gajuwaka,17.6865,83.2045,70,2,General goods,normal,false,false,any
+ORD-244,Vizag Fresh Foods,+91 98490 30044,"Gajuwaka, Visakhapatnam",Gajuwaka,17.6975,83.2195,95,3,Furniture,normal,false,false,any
+ORD-245,Kailasa Medicos,+91 98490 30045,"Gajuwaka, Visakhapatnam",Gajuwaka,17.682,83.216,50,2,Groceries,normal,false,false,any
+ORD-246,Bayview Electronics,+91 98490 30046,"Gajuwaka, Visakhapatnam",Gajuwaka,17.6945,83.1985,75,3,Glass products,normal,true,false,any
+ORD-247,Sri Lakshmi Stores,+91 98490 30047,"Duvvada, Visakhapatnam",Duvvada,17.7025,83.168,55,2,Food products,normal,false,false,any
+ORD-248,Simhachalam Builders,+91 98490 30048,"NAD Junction, Visakhapatnam",NAD Junction,17.7365,83.249,60,2,Electronics,normal,true,false,any
+ORD-249,Harbor Supplies,+91 98490 30049,"Seethammadhara, Visakhapatnam",Seethammadhara,17.7445,83.3185,55,2,Refrigerated goods,high,false,true,refrigerated
+ORD-250,Dolphin Retail,+91 98490 30050,"Siripuram, Visakhapatnam",Siripuram,17.721,83.3135,60,2,Refrigerated goods,high,false,true,refrigerated

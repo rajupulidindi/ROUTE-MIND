@@ -1,0 +1,36 @@
+{
+  "page_results": {
+    "Landing": "PASS (hero loaded, light/dark/mobile captured)",
+    "Login_PasswordResetUI": "PASS (reset modal toggled)",
+    "Login": "PASS",
+    "Dashboard": "PASS",
+    "Warehouses": "PASS (0 overflow)",
+    "Fleet": "PASS (0 overflow)",
+    "Drivers": "PASS (0 overflow)",
+    "Users": "PASS (0 overflow)",
+    "Orders": "PASS (0 overflow)",
+    "CSVImport": "PASS (0 overflow)",
+    "Dispatch": "PASS (0 overflow)",
+    "Breakdown": "PASS (0 overflow)",
+    "Simulation": "PASS (0 overflow)",
+    "WhatIf": "PASS (0 overflow)",
+    "RiskZones": "PASS (0 overflow)",
+    "Inspections": "PASS (0 overflow)",
+    "Reports": "PASS (0 overflow)",
+    "DriverPreview": "PASS (0 overflow)",
+    "PlanRoutes_OR_Tools": "PASS (preview + confirm executed live)"
+  },
+  "overflow_issues": [
+    "Dashboard@360px: scrollWidth=684 > innerWidth=360 (+324px)",
+    "Dashboard@390px: scrollWidth=684 > innerWidth=390 (+294px)"
+  ],
+  "console_errors": [
+    "[error] Failed to load resource: the server responded with a status of 401 (UNAUTHORIZED)",
+    "[error] Failed to load resource: the server responded with a status of 401 (UNAUTHORIZED)",
+    "[error] Failed to load resource: the server responded with a status of 401 (UNAUTHORIZED)",
+    "[error] Failed to load resource: the server responded with a status of 401 (UNAUTHORIZED)",
+    "[error] Failed to load resource: the server responded with a status of 401 (UNAUTHORIZED)",
+    "[error] Failed to load resource: the server responded with a status of 401 (UNAUTHORIZED)"
+  ],
+  "failed_requests": []
+}

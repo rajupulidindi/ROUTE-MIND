@@ -1,0 +1,156 @@
+{
+  "api": {
+    "health": {
+      "demo_mode": true,
+      "service": "RouteMind API",
+      "status": "ok",
+      "version": "1.0.0"
+    },
+    "ready": {
+      "database": "mock_memory",
+      "demo_mode": true,
+      "status": "ready"
+    },
+    "admin_overview": {
+      "active_trips": 0,
+      "admin_count": 1,
+      "approved_companies": 2,
+      "needs_info_companies": 0,
+      "open_breakdowns": 0,
+      "pending_companies": 0,
+      "pending_driver_verifications": 0,
+      "pending_inspections": 0,
+      "pending_rest_requests": 0,
+      "rejected_companies": 0,
+      "suspended_companies": 0,
+      "system_health": {
+        "database_mode": "mock_memory",
+        "database_ok": true,
+        "demo_mode": true,
+        "environment": "development"
+      },
+      "total_companies": 2,
+      "total_drivers": 2,
+      "total_optimization_runs": 0,
+      "total_orders": 2,
+      "total_users": 5,
+      "total_vehicles": 2,
+      "total_warehouses": 2
+    },
+    "coastal": {
+      "name": "Coastal Logistics",
+      "warehouse": "Madhurawada",
+      "truck_cap_kg": 1000,
+      "order": {
+        "id": "ORD-101",
+        "locality": "Rushikonda",
+        "category": "Electronics",
+        "weight_kg": 250.0,
+        "status": "pending"
+      },
+      "users_count": 2,
+      "kpis": {
+        "active_vehicles": 0,
+        "available_vehicles": 1,
+        "completed_deliveries": 0,
+        "completed_routes_count": 0,
+        "cost_savings": null,
+        "dispatched_routes_count": 0,
+        "distance_reduction_pct": null,
+        "distance_savings_km": null,
+        "emission_savings_kg": null,
+        "estimated_cost": 0.0,
+        "estimated_fuel_l": 0.0,
+        "failed_deliveries": 0,
+        "fleet_utilization_pct": 25.0,
+        "fuel_savings_l": null,
+        "in_transit_routes_count": 0,
+        "pending_orders": 1,
+        "planned_routes_count": 0,
+        "savings_suppressed": true,
+        "simulations_count": 0,
+        "total_cargo_weight_kg": 250.0,
+        "total_distance_km": 0.0,
+        "total_drivers": 1,
+        "total_fleet_capacity_kg": 1000.0,
+        "total_orders": 1,
+        "total_vehicles": 1,
+        "total_warehouses": 1
+      },
+      "preview_distance_km": 16.37,
+      "preview_source": "osrm_road",
+      "preview_assigned": 1
+    },
+    "eastern": {
+      "name": "Eastern Logistics",
+      "warehouse": "Gajuwaka",
+      "truck_cap_kg": 1500,
+      "order": {
+        "id": "ORD-201",
+        "locality": "NAD Junction",
+        "category": "General goods",
+        "weight_kg": 350.0,
+        "status": "pending"
+      },
+      "users_count": 2,
+      "kpis": {
+        "active_vehicles": 0,
+        "available_vehicles": 1,
+        "completed_deliveries": 0,
+        "completed_routes_count": 0,
+        "cost_savings": null,
+        "dispatched_routes_count": 0,
+        "distance_reduction_pct": null,
+        "distance_savings_km": null,
+        "emission_savings_kg": null,
+        "estimated_cost": 0.0,
+        "estimated_fuel_l": 0.0,
+        "failed_deliveries": 0,
+        "fleet_utilization_pct": 23.33,
+        "fuel_savings_l": null,
+        "in_transit_routes_count": 0,
+        "pending_orders": 1,
+        "planned_routes_count": 0,
+        "savings_suppressed": true,
+        "simulations_count": 0,
+        "total_cargo_weight_kg": 350.0,
+        "total_distance_km": 0.0,
+        "total_drivers": 1,
+        "total_fleet_capacity_kg": 1500.0,
+        "total_orders": 1,
+        "total_vehicles": 1,
+        "total_warehouses": 1
+      },
+      "preview_distance_km": 20.44,
+      "preview_source": "osrm_road",
+      "preview_assigned": 1
+    },
+    "logins": {
+      "coastal_wm": {
+        "status": 200,
+        "email": "manager@routemind.demo"
+      },
+      "coastal_driver": {
+        "status": 200,
+        "email": "driver@routemind.demo"
+      },
+      "eastern_wm": {
+        "status": 200,
+        "email": "manager@easternlogistics.demo"
+      },
+      "eastern_driver": {
+        "status": 200,
+        "email": "driver@easternlogistics.demo"
+      }
+    }
+  },
+  "ui": {
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 401 (UNAUTHORIZED)"
+    ],
+    "failed_requests": [],
+    "overflow_issues": [
+      "dashboard@390"
+    ]
+  }
+}

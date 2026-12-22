@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+
+# Node and React
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Private documents and uploads
+uploads/
+private_uploads/
+
+# MongoDB backups
+backups/
+dump/
+*.bson
+*.archive
+
+# Logs and temporary files
+*.log
+.DS_Store
+Thumbs.db
+*.tmp
+
+# VS Code
+.vscode/
+
+# Reference images (optional)
+# reference_images/

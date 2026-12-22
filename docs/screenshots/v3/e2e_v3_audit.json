@@ -1,0 +1,117 @@
+{
+  "counts_initial": {
+    "admin": 1,
+    "warehouse_managers": 0,
+    "drivers": 0,
+    "driver_users": 0,
+    "companies": 0,
+    "warehouses": 0,
+    "vehicles": 0,
+    "orders": 0,
+    "trips": 0,
+    "routes": 0,
+    "invoices": 0,
+    "registration_requests": 0,
+    "optimization_runs": 0,
+    "breakdowns": 0,
+    "vehicle_inspections": 0,
+    "notifications": 0,
+    "simulations": 0,
+    "provider_quotations": 0
+  },
+  "checks": [
+    {
+      "check": "landing_no_demo_hero_loaded",
+      "status": "PASS"
+    },
+    {
+      "check": "login_no_demo_no_admin_creds",
+      "status": "PASS"
+    },
+    {
+      "check": "wm_public_registration_ui",
+      "status": "PASS"
+    },
+    {
+      "check": "driver_public_registration_ui",
+      "status": "PASS"
+    },
+    {
+      "check": "registration_status_lookup",
+      "status": "PASS"
+    },
+    {
+      "check": "admin_login_and_platform_empty",
+      "status": "PASS"
+    },
+    {
+      "check": "admin_approve_wm_and_driver_ui",
+      "status": "PASS"
+    },
+    {
+      "check": "warehouse_details_page",
+      "status": "PASS"
+    },
+    {
+      "check": "provider_comparison_manual_quote_no_co2",
+      "status": "PASS"
+    },
+    {
+      "check": "reports_dark_no_co2",
+      "status": "PASS"
+    },
+    {
+      "check": "orders_create_trip_modal_to_overview",
+      "status": "PASS"
+    },
+    {
+      "check": "routes_page_clean_no_risk_zones",
+      "status": "PASS"
+    },
+    {
+      "check": "driver_mobile_checklist_start_otp_delivery",
+      "status": "PASS"
+    }
+  ],
+  "overflow_checks": [
+    {
+      "page": "landing_1280",
+      "cw": 1280,
+      "sw": 1280,
+      "overflow_px": 0
+    },
+    {
+      "page": "landing_390",
+      "cw": 390,
+      "sw": 390,
+      "overflow_px": 0
+    },
+    {
+      "page": "landing_360",
+      "cw": 360,
+      "sw": 360,
+      "overflow_px": 0
+    },
+    {
+      "page": "dashboard_1280",
+      "cw": 1280,
+      "sw": 1280,
+      "overflow_px": 0
+    },
+    {
+      "page": "driver_mobile_390",
+      "cw": 390,
+      "sw": 390,
+      "overflow_px": 0
+    },
+    {
+      "page": "driver_mobile_360",
+      "cw": 360,
+      "sw": 360,
+      "overflow_px": 0
+    }
+  ],
+  "co2_violations": [],
+  "console_errors": [],
+  "failed_requests": []
+}

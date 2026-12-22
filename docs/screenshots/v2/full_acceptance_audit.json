@@ -1,0 +1,14 @@
+{
+  "sync_checks": {
+    "wm_marked_ready": true,
+    "admin_optimized_saved": true,
+    "wm_blocked_from_admin_ui": true
+  },
+  "overflow_issues": [],
+  "contrast_issues_total": 0,
+  "contrast_by_page": {},
+  "console_errors": [
+    "[admin] Failed to load resource: net::ERR_QUIC_PROTOCOL_ERROR"
+  ],
+  "failed_requests": []
+}
