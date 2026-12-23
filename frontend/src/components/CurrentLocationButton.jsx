@@ -13,6 +13,7 @@ export function CurrentLocationButton({
   confirmMessage = 'Replace the existing location with your current detected GPS location?',
   className = '',
   compact = false,
+  suppressGeocodeError = false,
 }) {
   const [detecting, setDetecting] = useState(false)
   const [error, setError] = useState('')
@@ -45,7 +46,7 @@ export function CurrentLocationButton({
         pincode: geo.pincode || '',
         geocodeError,
       })
-      if (geocodeError) {
+      if (geocodeError && !suppressGeocodeError) {
         setError(geocodeError)
       }
     } catch (err) {

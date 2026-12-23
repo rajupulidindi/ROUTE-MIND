@@ -45,18 +45,24 @@ export function getCurrentPositionOnce({ timeoutMs = 12000 } = {}) {
 }
 
 /**
- * Reverse geocode coordinates via the RouteMind backend Nominatim proxy.
- * Never throws fake addresses; returns { display_name, road, locality, city, state, pincode, address_available }.
+ * Reverse geocode coordinates via the RouteMind backend multi-provider geocoding proxy.
+ * Never throws fake addresses; returns { display_name, road, locality, city, state, pincode, address_available, provider }.
  */
 export async function reverseGeocode(lat, lng, signal) {
-  const { data } = await api.get('/geocode/reverse', { params: { lat, lng }, signal, timeout: 9000 })
+  const { data } = await api.get('/geocode/reverse', { params: { lat, lng }, signal, timeout: 16000 })
   return data
 }
 
 /**
- * Forward address search via the RouteMind backend Nominatim proxy.
+ * Forward address search via the RouteMind backend policy-compliant geocoding proxy.
+ * Accepts optional bias ({ lat, lng }) to prioritize nearby locations.
  */
-export async function searchAddresses(query, signal) {
-  const { data } = await api.get('/geocode/search', { params: { q: query }, signal, timeout: 9000 })
-  return data.results || []
+export async function searchAddresses(query, signal, bias = null) {
+  const params = { q: query }
+  if (bias && Number.isFinite(Number(bias.lat)) && Number.isFinite(Number(bias.lng))) {
+    params.lat = Number(bias.lat)
+    params.lng = Number(bias.lng)
+  }
+  const { data } = await api.get('/geocode/search', { params, signal, timeout: 16000 })
+  return { results: data.results || [], attribution: data.attribution || null, provider: data.provider || '' }
 }

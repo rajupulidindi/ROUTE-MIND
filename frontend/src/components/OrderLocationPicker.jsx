@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import {
-  Search, MapPin, Maximize2, Minimize2, CheckCircle2, Trash2, Loader2, WifiOff, AlertCircle,
+  Search, MapPin, Maximize2, Minimize2, CheckCircle2, Trash2, Loader2, WifiOff, AlertCircle, RefreshCw,
 } from 'lucide-react'
 import { CurrentLocationButton } from './CurrentLocationButton'
 import { reverseGeocode, searchAddresses } from '../utils/geolocation'
@@ -51,8 +51,9 @@ function ClickHandler({ onPick }) {
 }
 
 /**
- * Interactive delivery location picker using Leaflet + OpenStreetMap + Nominatim proxy.
- * Preserves existing confirmed location on edit and asks for confirmation before replacing.
+ * Interactive delivery location picker using Leaflet + OpenStreetMap + multi-provider geocoding proxy.
+ * Preserves existing confirmed location on edit, preserves separate house/landmark/notes fields,
+ * avoids duplicate error messages, and clears stale errors on successful lookup.
  */
 export function OrderLocationPicker({
   lat,
@@ -71,17 +72,35 @@ export function OrderLocationPicker({
   const [searchError, setSearchError] = useState('')
   const [reversing, setReversing] = useState(false)
   const [reverseNote, setReverseNote] = useState('')
+  const [attribution, setAttribution] = useState(null)
   const [fullscreen, setFullscreen] = useState(false)
   const [tilesOffline, setTilesOffline] = useState(false)
   const [zoomTrigger, setZoomTrigger] = useState(0)
+
   const searchAbortRef = useRef(null)
+  const reverseAbortRef = useRef(null)
+  // Track last coordinates resolved internally or loaded initially so edit open never overwrites saved address
+  const lastHandledCoordKeyRef = useRef(null)
+  const mountedRef = useRef(false)
   const markerIcon = useMemo(() => createDeliveryPinIcon(), [])
 
   const hasValidCoords = lat !== '' && lng !== '' && lat !== null && lng !== null
     && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
     && Number(lat) >= -90 && Number(lat) <= 90 && Number(lng) >= -180 && Number(lng) <= 180
 
+  const coordKey = hasValidCoords ? `${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}` : ''
   const mapCenter = hasValidCoords ? [Number(lat), Number(lng)] : DEFAULT_CENTER
+
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true
+      lastHandledCoordKeyRef.current = coordKey
+    }
+    return () => {
+      if (searchAbortRef.current) searchAbortRef.current.abort()
+      if (reverseAbortRef.current) reverseAbortRef.current.abort()
+    }
+  }, [])
 
   const confirmReplaceIfNeeded = () => {
     if (hasExistingSavedLocation && confirmed) {
@@ -90,12 +109,61 @@ export function OrderLocationPicker({
     return true
   }
 
+  const runReverseLookup = async (targetLat, targetLng) => {
+    if (reverseAbortRef.current) reverseAbortRef.current.abort()
+    const controller = new AbortController()
+    reverseAbortRef.current = controller
+    const roundedLat = Number(Number(targetLat).toFixed(6))
+    const roundedLng = Number(Number(targetLng).toFixed(6))
+    lastHandledCoordKeyRef.current = `${roundedLat.toFixed(6)},${roundedLng.toFixed(6)}`
+
+    setReversing(true)
+    setReverseNote('')
+    try {
+      const geo = await reverseGeocode(roundedLat, roundedLng, controller.signal)
+      if (geo.address_available && geo.display_name) {
+        setReverseNote('')
+        setSearchError('')
+        setAttribution(geo.attribution || null)
+        onChange({
+          lat: roundedLat,
+          lng: roundedLng,
+          delivery_address: geo.display_name,
+          locality: geo.locality || geo.city || locality || '',
+          location_confirmed: false,
+        })
+      } else {
+        setReverseNote(geo.message || 'Address not found — coordinates are preserved; enter address manually or retry.')
+      }
+    } catch (err) {
+      if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') return
+      setReverseNote('Reverse geocoding is temporarily unavailable. Coordinates are preserved; enter address manually or retry.')
+    } finally {
+      setReversing(false)
+    }
+  }
+
+  // Debounced reverse geocode when valid coordinates are typed manually
+  useEffect(() => {
+    if (!mountedRef.current || !hasValidCoords) return
+    if (coordKey === lastHandledCoordKeyRef.current) return
+    const timer = setTimeout(() => {
+      setZoomTrigger((z) => z + 1)
+      runReverseLookup(Number(lat), Number(lng))
+    }, 700)
+    return () => clearTimeout(timer)
+  }, [coordKey])
+
   const applyCoordinates = async (newLat, newLng, knownGeo = null) => {
     if (!confirmReplaceIfNeeded()) return
+    const roundedLat = Number(Number(newLat).toFixed(6))
+    const roundedLng = Number(Number(newLng).toFixed(6))
+    lastHandledCoordKeyRef.current = `${roundedLat.toFixed(6)},${roundedLng.toFixed(6)}`
     setReverseNote('')
+    setSearchError('')
     onChange({
-      lat: Number(newLat.toFixed(6)),
-      lng: Number(newLng.toFixed(6)),
+      lat: roundedLat,
+      lng: roundedLng,
       ...(knownGeo?.display_name ? { delivery_address: knownGeo.display_name } : {}),
       ...(knownGeo?.locality ? { locality: knownGeo.locality } : {}),
       location_confirmed: false,
@@ -103,26 +171,7 @@ export function OrderLocationPicker({
     setZoomTrigger((z) => z + 1)
 
     if (knownGeo?.display_name) return
-
-    setReversing(true)
-    try {
-      const geo = await reverseGeocode(newLat, newLng)
-      if (geo.address_available && geo.display_name) {
-        onChange({
-          lat: Number(newLat.toFixed(6)),
-          lng: Number(newLng.toFixed(6)),
-          delivery_address: geo.display_name,
-          locality: geo.locality || locality || '',
-          location_confirmed: false,
-        })
-      } else {
-        setReverseNote(geo.message || 'Address not found — coordinates saved; please type the address manually.')
-      }
-    } catch {
-      setReverseNote('Address lookup unavailable — coordinates saved; please type the address manually.')
-    } finally {
-      setReversing(false)
-    }
+    await runReverseLookup(roundedLat, roundedLng)
   }
 
   const handleSearch = async (e) => {
@@ -139,14 +188,16 @@ export function OrderLocationPicker({
     setSearchError('')
     setResults([])
     try {
-      const list = await searchAddresses(trimmed, controller.signal)
+      const bias = { lat: mapCenter[0], lng: mapCenter[1] }
+      const { results: list, attribution: attr } = await searchAddresses(trimmed, controller.signal, bias)
       setResults(list)
+      if (attr) setAttribution(attr)
       if (list.length === 0) {
         setSearchError('No matching locations found. Try a broader search or click directly on the map.')
       }
     } catch (err) {
       if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') return
-      setSearchError(err.response?.data?.message || 'Address search unavailable. Click on the map or enter coordinates manually.')
+      setSearchError(err.response?.data?.message || 'Address search is temporarily unavailable. Click on the map or enter coordinates manually.')
     } finally {
       setSearching(false)
     }
@@ -154,12 +205,16 @@ export function OrderLocationPicker({
 
   const selectSearchResult = (item) => {
     if (!confirmReplaceIfNeeded()) return
+    const roundedLat = Number(Number(item.lat).toFixed(6))
+    const roundedLng = Number(Number(item.lng).toFixed(6))
+    lastHandledCoordKeyRef.current = `${roundedLat.toFixed(6)},${roundedLng.toFixed(6)}`
     setResults([])
     setQuery(item.display_name)
+    setSearchError('')
     setReverseNote('')
     onChange({
-      lat: item.lat,
-      lng: item.lng,
+      lat: roundedLat,
+      lng: roundedLng,
       delivery_address: item.display_name,
       locality: item.locality || item.city || '',
       location_confirmed: false,
@@ -169,14 +224,16 @@ export function OrderLocationPicker({
 
   const handleClear = () => {
     if (hasValidCoords && !window.confirm('Clear the selected delivery location and coordinates?')) return
+    lastHandledCoordKeyRef.current = ''
     setQuery('')
     setResults([])
+    setSearchError('')
     setReverseNote('')
     onClear()
   }
 
   const wrapperCls = fullscreen
-    ? 'fixed inset-0 z-[80] bg-[var(--rm-surface)] p-4 flex flex-col gap-3'
+    ? 'fixed inset-0 z-[1050] bg-[var(--rm-surface)] p-4 flex flex-col gap-3'
     : 'space-y-2.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-alt)]/40 p-3'
 
   return (
@@ -194,19 +251,24 @@ export function OrderLocationPicker({
         <div className="flex flex-wrap items-center gap-1.5">
           <CurrentLocationButton
             compact
+            suppressGeocodeError
             label="Use My Current Location"
             confirmReplace={hasExistingSavedLocation && confirmed}
             confirmMessage="Replace the saved order delivery location with your current GPS location?"
             onLocation={(loc) => {
+              const roundedLat = Number(Number(loc.lat).toFixed(6))
+              const roundedLng = Number(Number(loc.lng).toFixed(6))
+              lastHandledCoordKeyRef.current = `${roundedLat.toFixed(6)},${roundedLng.toFixed(6)}`
+              setSearchError('')
+              setReverseNote(loc.geocodeError || '')
               onChange({
-                lat: loc.lat,
-                lng: loc.lng,
+                lat: roundedLat,
+                lng: roundedLng,
                 ...(loc.address ? { delivery_address: loc.address } : {}),
-                ...(loc.locality ? { locality: loc.locality } : {}),
+                ...(loc.locality || loc.city ? { locality: loc.locality || loc.city } : {}),
                 location_confirmed: false,
               })
               setZoomTrigger((z) => z + 1)
-              if (loc.geocodeError) setReverseNote(loc.geocodeError)
             }}
           />
           <button
@@ -228,7 +290,10 @@ export function OrderLocationPicker({
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                if (searchError) setSearchError('')
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault()
@@ -244,7 +309,7 @@ export function OrderLocationPicker({
           </button>
         </div>
         {results.length > 0 && (
-          <ul className="absolute z-[90] left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] shadow-lg divide-y divide-[var(--rm-border)]">
+          <ul className="absolute z-[500] left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] shadow-lg divide-y divide-[var(--rm-border)]">
             {results.map((item, idx) => (
               <li key={`${item.lat}-${item.lng}-${idx}`}>
                 <button
@@ -260,9 +325,10 @@ export function OrderLocationPicker({
           </ul>
         )}
         {searchError && (
-          <div className="flex items-start gap-1 text-[11px] font-medium text-[var(--rm-warning-text)] mt-1">
+          <div role="alert" className="flex items-start gap-1 text-[11px] font-medium text-[var(--rm-warning-text)] mt-1">
             <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            <span>{searchError}</span>
+            <span className="flex-1">{searchError}</span>
+            <button type="button" onClick={handleSearch} className="underline font-semibold shrink-0 ml-1">Retry</button>
           </div>
         )}
       </div>
@@ -334,7 +400,30 @@ export function OrderLocationPicker({
       </div>
 
       {reverseNote && (
-        <div className="text-[11px] font-medium text-[var(--rm-warning-text)]">{reverseNote}</div>
+        <div role="alert" className="flex items-start gap-1.5 text-[11px] font-medium text-[var(--rm-warning-text)]">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <span className="flex-1">{reverseNote}</span>
+          {hasValidCoords && !reversing && (
+            <button
+              type="button"
+              onClick={() => runReverseLookup(Number(lat), Number(lng))}
+              className="inline-flex items-center gap-1 underline font-semibold shrink-0"
+            >
+              <RefreshCw className="w-3 h-3" /> Retry
+            </button>
+          )}
+        </div>
+      )}
+      {attribution?.label && (
+        <div className="text-[10px] text-[var(--rm-text-muted)] text-right">
+          {attribution.url ? (
+            <a href={attribution.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+              {attribution.label}
+            </a>
+          ) : (
+            attribution.label
+          )}
+        </div>
       )}
     </div>
   )
